@@ -1,0 +1,6 @@
+<resources>
+    <color name="wayp_primary">#5B4FE8</color>
+    <color name="wayp_background">#F5F3FF</color>
+    <color name="wayp_surface">#FFFFFF</color>
+    <color name="wayp_text">#1C1B1F</color>
+</resources>

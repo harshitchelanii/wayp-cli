@@ -1,6 +1,20 @@
 server
 client
+mesh
+*.apk
 desktop.ini
 waypcli.png
 .vscode/
+wayp-server.service
 
+# Android build output / machine-specific config, not source
+android/local.properties
+android/.gradle/
+android/.idea/
+android/*/build/
+android/app/build/
+android/*.iml
+
+# Unrelated projects that happen to live in this folder, not part of wayp-cli
+fedora_vanishcam/
+vanish_webcam/

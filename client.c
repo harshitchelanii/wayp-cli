@@ -20,10 +20,16 @@
     #define closesocket close
 #endif
 
+#ifdef ENABLE_BLUETOOTH
+    #include <bluetooth/bluetooth.h>
+    #include <bluetooth/rfcomm.h>
+#endif
+
 #define MAX_MESSAGE_SIZE 1024
 #define SERVER_PORT 8080
 
 #define DISCOVERY_PORT 8081
+#define RFCOMM_CHANNEL 1
 #define DISCOVERY_REQUEST "WAYP_DISCOVER"
 #define DISCOVERY_REPLY "WAYP_SERVER"
 
@@ -307,9 +313,84 @@ static int discover_server(char *host, size_t host_size)
     return 0;
 }
 
+#ifdef ENABLE_BLUETOOTH
+static socket_t connect_bluetooth(const char *address)
+{
+    socket_t client_fd = socket(AF_BLUETOOTH, SOCK_STREAM, BTPROTO_RFCOMM);
+
+    if (client_fd == -1)
+    {
+        perror("bluetooth socket");
+        return -1;
+    }
+
+    struct sockaddr_rc server_addr;
+
+    memset(&server_addr, 0, sizeof(server_addr));
+
+    server_addr.rc_family = AF_BLUETOOTH;
+    server_addr.rc_channel = RFCOMM_CHANNEL;
+
+    if (str2ba(address, &server_addr.rc_bdaddr) != 0)
+    {
+        printf("That is not a valid bluetooth address.\n");
+        closesocket(client_fd);
+        return -1;
+    }
+
+    if (connect(
+            client_fd,
+            (struct sockaddr *)&server_addr,
+            sizeof(server_addr)
+        ) == -1)
+    {
+        perror("bluetooth connect");
+        closesocket(client_fd);
+        return -1;
+    }
+
+    return client_fd;
+}
+#endif
+
 static socket_t connect_to_server(void)
 {
+    char choice[16];
     char host[64];
+
+    printf("How do you want to connect?\n");
+    printf("  1) Wlan      - find a server on this network\n");
+    printf("  2) Bluetooth - type a server bluetooth address\n");
+    printf("Choice : ");
+    fflush(stdout);
+
+    if (fgets(choice, sizeof(choice), stdin) == NULL)
+    {
+        return -1;
+    }
+
+    choice[strcspn(choice, "\r\n")] = '\0';
+
+    if (strcmp(choice, "2") == 0)
+    {
+#ifdef ENABLE_BLUETOOTH
+        printf("Server bluetooth address (AA:BB:CC:DD:EE:FF) : ");
+        fflush(stdout);
+
+        if (fgets(host, sizeof(host), stdin) == NULL)
+        {
+            return -1;
+        }
+
+        host[strcspn(host, "\r\n")] = '\0';
+
+        return connect_bluetooth(host);
+#else
+        printf("This build has no bluetooth support.\n");
+        printf("Rebuild with : gcc -DENABLE_BLUETOOTH client.c -lpthread -lbluetooth\n");
+        return -1;
+#endif
+    }
 
     printf("Looking for a server on this network...\n");
 
